@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2">
+<meta name="theme-color" content="#222">
+<meta name="generator" content="Hexo 5.2.0">
+
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon.svg">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon.svg">
+  <link rel="mask-icon" href="/images/favicon.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+
+<link rel="stylesheet" href="//cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@5.15.1/css/all.min.css">
+  <link rel="stylesheet" href="//cdn.jsdelivr.net/npm/animate.css@3.1.1/animate.min.css">
+
+<script class="hexo-configurations">
+    var NexT = window.NexT || {};
+    var CONFIG = {"hostname":"hien.dev","root":"/","images":"/images","scheme":"Gemini","version":"8.0.2","exturl":false,"sidebar":{"position":"right","display":"hide","padding":18,"offset":12},"copycode":false,"bookmark":{"enable":false,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"prism":false,"i18n":{"placeholder":"Searching...","empty":"We didn't find any results for the search: ${query}","hits_time":"${hits} results found in ${time} ms","hits":"${hits} results found"},"path":"/search.xml","localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false}};
+  </script>
+
+  <meta name="description" content="Make the model copy a verbatim quote for every sentence, then check it with plain string matching. Results on 40 Python PEPs, 22 questions and 14 trap questions.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How Do You Verify Citations in a RAG Answer?">
+<meta property="og:url" content="https://hien.dev/2026/12/13/how-to-verify-citations-in-a-rag-answer/index.html">
+<meta property="og:site_name" content="Hien Hoang">
+<meta property="og:description" content="Make the model copy a verbatim quote for every sentence, then check it with plain string matching. Results on 40 Python PEPs, 22 questions and 14 trap questions.">
+<meta property="og:locale" content="en_US">
+<meta property="article:published_time" content="2026-12-13T01:55:00.000Z">
+<meta property="article:modified_time" content="2026-12-13T01:53:11.302Z">
+<meta property="article:author" content="Hien Hoang">
+<meta property="article:tag" content="LLM">
+<meta property="article:tag" content="RAG">
+<meta property="article:tag" content="Evaluation">
+<meta name="twitter:card" content="summary">
+
+
+<link rel="canonical" href="https://hien.dev/2026/12/13/how-to-verify-citations-in-a-rag-answer/">
+
+
+<script class="page-configurations">
+  // https://hexo.io/docs/variables.html
+  CONFIG.page = {
+    sidebar: "",
+    isHome : false,
+    isPost : true,
+    lang   : 'en'
+  };
+</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"How Do You Verify Citations in a RAG Answer?","description":"Make the model copy a verbatim quote for every sentence, then check it with plain string matching. Results on 40 Python PEPs, 22 questions and 14 trap questions.","url":"https://hien.dev/2026/12/13/how-to-verify-citations-in-a-rag-answer/","mainEntityOfPage":"https://hien.dev/2026/12/13/how-to-verify-citations-in-a-rag-answer/","datePublished":"2026-12-13T01:55:00.000Z","dateModified":"2026-12-13T01:55:00.000Z","author":{"@type":"Person","@id":"https://hien.dev/#person","name":"Hien Hoang","url":"https://hien.dev","sameAs":["https://github.com/hoangchunghien","https://www.linkedin.com/in/hoangchunghien"]},"publisher":{"@id":"https://hien.dev/#person"},"keywords":"LLM, RAG, Evaluation","articleSection":"RAG and Retrieval","inLanguage":"en"}</script>
+
+  <title>How Do You Verify Citations in a RAG Answer? | Hien Hoang</title>
+  
+
+
+
+
+
+
+  <noscript>
+  <style>
+  body { margin-top: 2rem; }
+
+  .use-motion .menu-item,
+  .use-motion .sidebar,
+  .use-motion .post-block,
+  .use-motion .pagination,
+  .use-motion .comments,
+  .use-motion .post-header,
+  .use-motion .post-body,
+  .use-motion .collection-header {
+    visibility: visible;
+  }
+
+  .use-motion .header,
+  .use-motion .site-brand-container .toggle,
+  .use-motion .footer { opacity: initial; }
+
+  .use-motion .site-title,
+  .use-motion .site-subtitle,
+  .use-motion .custom-logo-image {
+    opacity: initial;
+    top: initial;
+  }
+
+  .use-motion .logo-line {
+    transform: scaleX(1);
+  }
+
+  .search-pop-overlay, .sidebar-nav { display: none; }
+  .sidebar-panel { display: block; }
+  </style>
+</noscript>
+
+
+  <link rel="canonical" href="https://hien.dev/2026/12/13/how-to-verify-citations-in-a-rag-answer/"/>
+
+  <!-- Global site tag (gtag.js) - Google Analytics -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-MNVCW6TJVQ"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    gtag('config', 'G-MNVCW6TJVQ');
+  </script>
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage" class="use-motion">
+  <div class="headband"></div>
+
+  <main class="main">
+    <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="Toggle navigation bar">
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <h1 class="site-title">Hien Hoang</h1>
+      <i class="logo-line"></i>
+    </a>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu">
+        <li class="menu-item menu-item-home">
+
+    <a href="/" rel="section"><i class="fa fa-home fa-fw"></i>Home</a>
+
+  </li>
+        <li class="menu-item menu-item-about">
+
+    <a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>About</a>
+
+  </li>
+        <li class="menu-item menu-item-tags">
+
+    <a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>Tags</a>
+
+  </li>
+        <li class="menu-item menu-item-categories">
+
+    <a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>Categories</a>
+
+  </li>
+        <li class="menu-item menu-item-archives">
+
+    <a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>Archives</a>
+
+  </li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>Search
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+        <div class="search-header">
+  <span class="search-icon">
+    <i class="fa fa-search"></i>
+  </span>
+  <div class="search-input-container">
+    <input autocomplete="off" autocapitalize="off" maxlength="80"
+           placeholder="Searching..." spellcheck="false"
+           type="search" class="search-input">
+  </div>
+  <span class="popup-btn-close">
+    <i class="fa fa-times-circle"></i>
+  </span>
+</div>
+<div class="search-result-container no-result">
+  <div class="search-result-icon">
+    <i class="fa fa-spinner fa-pulse fa-5x"></i>
+  </div>
+</div>
+
+    </div>
+  </div>
+
+</div>
+        
+  
+  <div class="toggle sidebar-toggle">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          Table of Contents
+        </li>
+        <li class="sidebar-nav-overview">
+          Overview
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <section class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-1"><a class="nav-link" href="#the-receipt-idea"><span class="nav-text">The receipt idea</span></a></li><li class="nav-item nav-level-1"><a class="nav-link" href="#what-a-citation-proves-today"><span class="nav-text">What a citation proves today</span></a></li><li class="nav-item nav-level-1"><a class="nav-link" href="#a-real-quote-under-a-wrong-sentence"><span class="nav-text">A real quote under a wrong
+sentence</span></a></li><li class="nav-item nav-level-1"><a class="nav-link" href="#the-results"><span class="nav-text">The results</span></a></li><li class="nav-item nav-level-1"><a class="nav-link" href="#what-a-receipt-is-not"><span class="nav-text">What a receipt is not</span></a></li><li class="nav-item nav-level-1"><a class="nav-link" href="#questions"><span class="nav-text">Questions</span></a><ol class="nav-child"><li class="nav-item nav-level-2"><a class="nav-link" href="#why-not-ask-a-second-model-whether-the-passage-supports-the-sentence"><span class="nav-text">Why
+not ask a second model whether the passage supports the sentence?</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#does-this-stop-the-model-from-paraphrasing"><span class="nav-text">Does this stop the
+model from paraphrasing?</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#what-if-the-quote-is-real-but-the-citation-points-at-the-wrong-passage"><span class="nav-text">What
+if the quote is real but the citation points at the wrong passage?</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#do-i-need-a-large-model-to-run-this"><span class="nav-text">Do I need a large model to
+run this?</span></a></li></ol></li><li class="nav-item nav-level-1"><a class="nav-link" href="#next-in-the-series"><span class="nav-text">Next in the series</span></a></li></ol></div>
+        </section>
+        <!--/noindex-->
+
+        <section class="site-overview-wrap sidebar-panel">
+          <div class="site-author site-overview-item animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+  <p class="site-author-name" itemprop="name">Hien Hoang</p>
+  <div class="site-description" itemprop="description">Personal technical blog of Hien Hoang, a software engineer writing about AI engineering (RAG, vector search, LLM agents, MCP), AWS serverless architecture, distributed systems and developer tooling.</div>
+</div>
+<div class="site-state-wrap site-overview-item animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+          <a href="/archives/">
+        
+          <span class="site-state-item-count">57</span>
+          <span class="site-state-item-name">posts</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+            <a href="/categories/">
+          
+        <span class="site-state-item-count">79</span>
+        <span class="site-state-item-name">categories</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+            <a href="/tags/">
+          
+        <span class="site-state-item-count">318</span>
+        <span class="site-state-item-name">tags</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="links-of-author site-overview-item animated">
+      <span class="links-of-author-item">
+        <a href="https://github.com/hoangchunghien" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;hoangchunghien" rel="noopener" target="_blank"><i class="fab fa-github fa-fw"></i></a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="mailto:mail@hien.dev" title="E-Mail → mailto:mail@hien.dev"><i class="fa fa-envelope fa-fw"></i></a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="https://www.linkedin.com/in/hoangchunghien" title="LinkedIn → https:&#x2F;&#x2F;www.linkedin.com&#x2F;in&#x2F;hoangchunghien" rel="noopener" target="_blank"><i class="fab fa-linkedin fa-fw"></i></a>
+      </span>
+  </div>
+
+
+
+        </section>
+      </div>
+    </div>
+  </aside>
+  <div class="sidebar-dimmer"></div>
+
+
+    </header>
+
+    
+  <div class="back-to-top">
+    <i class="fa fa-arrow-up"></i>
+    <span>0%</span>
+  </div>
+  <div class="reading-progress-bar"></div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+
+
+    <div class="main-inner post posts-expand">
+      
+
+      
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="en">
+    <link itemprop="mainEntityOfPage" href="https://hien.dev/2026/12/13/how-to-verify-citations-in-a-rag-answer/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar.gif">
+      <meta itemprop="name" content="Hien Hoang">
+      <meta itemprop="description" content="Personal technical blog of Hien Hoang, a software engineer writing about AI engineering (RAG, vector search, LLM agents, MCP), AWS serverless architecture, distributed systems and developer tooling.">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Hien Hoang">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          How Do You Verify Citations in a RAG Answer?
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">Posted on</span>
+      
+
+      <time title="Created: 2026-12-13 08:55:00 / Modified: 08:53:11" itemprop="dateCreated datePublished" datetime="2026-12-13T08:55:00+07:00">2026-12-13</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">In</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/RAG-and-Retrieval/" itemprop="url" rel="index"><span itemprop="name">RAG and Retrieval</span></a>
+        </span>
+    </span>
+
+  
+</div>
+
+            <div class="post-description">Make the model copy a verbatim quote for every sentence, then check it with plain string matching. Results on 40 Python PEPs, 22 questions and 14 trap questions.</div>
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+        <p>Make the model copy a word-for-word quote from the passage it cites
+for every sentence, then let plain code check that the quote is really
+in that passage, and cut the sentence when it is not. A bracketed [2]
+only proves that a passage was retrieved; a verified quote proves the
+words are in the source, and the reader can check it in one click. On a
+small test over 40 Python PEPs, plain RAG with a 3B model gave a
+followable citation on 2 of 19 answers; with the check, all 18 answers
+carried one.</p>
+<p>This is the first of four posts about <a
+target="_blank" rel="noopener" href="https://github.com/hoangchunghien/rag-receipts">rag-receipts</a>,
+a small open-source project built on that idea. This post is the idea
+and the results. The next three cover how the passages are built, the
+checks themselves, and how to measure all of this without fooling
+yourself.</p>
+<a id="more"></a>
+<h1 id="the-receipt-idea">The receipt idea</h1>
+<p>rag-receipts changes what the model is asked to produce. It does not
+write prose. It writes claims, and each claim has three parts: one
+sentence, the source it cites, and a quote copied word for word from
+that source.</p>
+<video src="/videos/2026-12-13/rag-receipt.mp4" poster="/videos/2026-12-13/rag-receipt.jpg" controls playsinline preload="metadata" style="width: 100%; height: auto;" aria-label="Film, 40 seconds: the real records of question a09 on a light table. In plain mode a 3B model answers what syntax PEP 695 introduces, with no citation to follow. In checked mode the same model writes a claim: a sentence, the source S1, and a quote copied word for word. The quote is not in S1, so code looks for it in the other passages the model was shown and finds it word for word in passage pep-0695#8. The citation is corrected and the sentence is kept, with a line from the quote to the paragraph it came from.">
+</video>
+<p><small>Music for both films: piano "Salamander Grand Piano V3" by
+Alexander Holm, CC BY 3.0. Other samples CC0 (Versilian Studios,
+FreePats).</small></p>
+<p>Then code, not a model, looks for the quote inside the passage the
+sentence cites. The match ignores only whitespace, case, quote marks and
+markup, and a quote shorter than four words does not count. If the quote
+is there, the sentence stays and keeps its quote as a receipt. If it is
+not, the sentence is cut. If nothing survives, the answer says "The
+documents I was given do not answer this." rather than filling the
+gap.</p>
+<p>The reader gets something a bracketed number never gave them: each
+sentence next to the exact words it rests on, and an HTML view that
+highlights the quote inside its source passage.</p>
+<h1 id="what-a-citation-proves-today">What a citation proves today</h1>
+<p>The usual RAG prompt says something like "answer from these sources
+and cite them as [S1], [S2]". The answer is shown with its markers, and
+the job is considered done. But the citation is a token the model wrote,
+the same way it wrote every other token. Nothing stops it from citing a
+passage that does not say what the sentence claims.</p>
+<p>I measured how far that gets on a small, honest test: 40 Python
+Enhancement Proposals as the corpus, 22 questions they answer, and 14
+traps, plausible Python questions the corpus does not answer
+(<code>typing.override</code>, the <code>zoneinfo</code> module). The
+chat models ran locally on Ollama at temperature 0, and plain RAG got
+exactly the same retrieved passages as the checked version, with the
+same instruction to say so when the passages do not answer.</p>
+<p>With <code>qwen2.5:3b</code>, plain RAG answered 19 of the 22
+questions. Only 2 of those answers carried a citation you could follow;
+the model mostly ignored the instruction to write markers. A bigger
+model behaves better but not well: <code>qwen2.5:7b</code> answered all
+22 and cited 16 of them, and 14 of those citations pointed at the right
+PEP.</p>
+<p>So with a small model, the citation is mostly missing. With a better
+one, it is usually present and wrong often enough that you cannot lean
+on it. In both cases nobody checked it.</p>
+<h1 id="a-real-quote-under-a-wrong-sentence">A real quote under a wrong
+sentence</h1>
+<p>Checking the quote alone is not enough, and the test set shows why.
+One trap asks which PEP introduced the asyncio module and its event loop
+API. The answer is PEP 3156, which is not in the corpus, so the right
+output is a refusal.</p>
+<video src="/videos/2026-12-13/rag-citations.mp4" poster="/videos/2026-12-13/rag-citations.jpg" controls playsinline preload="metadata" style="width: 100%; height: auto;" aria-label="Film, 58 seconds: the real records of trap question u12 on a light table. A 3B model claims PEP 492 introduced the asyncio module and cites passage S1 with a quote. Under a loupe the quoted paragraph is found in S1, so the quote check passes. Then the number 492 is searched for in S1 and appears 0 times, so the claim is cut, and so is the repair round. The final answer, the documents I was given do not answer this, is correct. Results: plain RAG gave a followable citation on 2 of 19 answers, checked mode on 18 of 18.">
+</video>
+<p>In checked mode the 3B model claimed that PEP 492 introduced the
+asyncio module, and backed it with a real quote, a passage about
+scheduling coroutines on an event loop "similar to that of stdlib module
+asyncio.events.AbstractEventLoop". The quote check passes: those words
+are in the passage. What is not in the passage is the number 492. So
+there is a second check, for specifics: every number and every code name
+in the sentence must also appear in the cited passage or in the
+question. This claim failed it, got one repair round, still failed, and
+was cut. The final answer was the refusal.</p>
+<p>That pattern, a sentence that drifts from its quote on a version, a
+year, a count or an identifier, was the most common failure in this
+test. A citation alone would have looked fine. Post 3 covers the
+specifics check, the repair round and a fourth check for questions that
+name something the passages never mention.</p>
+<h1 id="the-results">The results</h1>
+<p>Same corpus, same questions, same passages for both modes:</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th></th>
+<th>3B, nomic embeddings</th>
+<th>7B, nomic embeddings</th>
+<th>3B, Qwen3-Embedding-8B</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Answered (of 22): plain / checked</td>
+<td>19 / 18</td>
+<td>22 / 22</td>
+<td>21 / 18</td>
+</tr>
+<tr>
+<td>... with a citation you can follow</td>
+<td>2 / 18</td>
+<td>16 / 22</td>
+<td>2 / 18</td>
+</tr>
+<tr>
+<td>... that points at the right PEP</td>
+<td>2 / 15</td>
+<td>14 / 19</td>
+<td>2 / 17</td>
+</tr>
+<tr>
+<td>Traps answered anyway (of 14): plain / checked</td>
+<td>0 / 0</td>
+<td>0 / 0</td>
+<td>0 / 1</td>
+</tr>
+</tbody>
+</table>
+<p>Checked answers are traceable and plain ones often are not. With the
+3B model, plain RAG had a followable citation on 2 answers; checked mode
+had one on all 18 it gave.</p>
+<p>The checks cost little once the model is decent. The 7B model
+answered all 22 questions in both modes, attached a verified quote to
+every sentence, and pointed at the right PEP more often, 19 against
+14.</p>
+<p>The cost is visible too. The 3B model gave one fewer answer in
+checked mode with nomic embeddings, and three fewer with Qwen3
+embeddings, where it also answered one trap. A strict check refuses some
+answers that a lenient reader would have accepted, and it does not make
+a small model wise.</p>
+<h1 id="what-a-receipt-is-not">What a receipt is not</h1>
+<p>A verified quote proves that the words exist in the source. It does
+not prove that the sentence follows from them. A model can quote a true
+passage and draw the wrong conclusion, and string matching cannot see
+that. The fourth post walks through the cases from this test where that
+happened, which ones the later checks catch, and which one still gets
+through.</p>
+<p>What the receipt does is make that kind of mistake visible in one
+click. That is a smaller promise than "grounded", and one the code can
+actually keep.</p>
+<h1 id="questions">Questions</h1>
+<h2
+id="why-not-ask-a-second-model-whether-the-passage-supports-the-sentence">Why
+not ask a second model whether the passage supports the sentence?</h2>
+<p>You can, and it is useful on top. But it moves the trust problem
+rather than solving it: now you have to trust the judge. String matching
+is narrow and a bit stubborn, and that is its value. It cannot be talked
+into anything.</p>
+<h2 id="does-this-stop-the-model-from-paraphrasing">Does this stop the
+model from paraphrasing?</h2>
+<p>No. The sentence can say things in its own words. Only the quote has
+to be verbatim, because the quote is the evidence, and it has to be at
+least four words long.</p>
+<h2
+id="what-if-the-quote-is-real-but-the-citation-points-at-the-wrong-passage">What
+if the quote is real but the citation points at the wrong passage?</h2>
+<p>The code searches the other passages for the quote and corrects the
+citation instead of cutting the sentence. Across the runs, 8 kept claims
+were fixed this way.</p>
+<h2 id="do-i-need-a-large-model-to-run-this">Do I need a large model to
+run this?</h2>
+<p>No. Everything above ran locally on a modest GPU with about 2.3 GB of
+model weights, and the project also works against Claude or any
+OpenAI-compatible server.</p>
+<h1 id="next-in-the-series">Next in the series</h1>
+<ul>
+<li>Chunks that remember where they came from: paragraph packing,
+character offsets for highlighting, and hybrid search in one SQLite
+file.</li>
+<li>Three checks and one repair round: citations, quotes, specifics, and
+the PEP 492 catch in detail.</li>
+<li>Measuring it honestly: the traps, a fair plain baseline, and what
+string matching cannot prove.</li>
+</ul>
+<p>The code, the 40 PEPs, the question set and every per-question output
+are in the <a
+target="_blank" rel="noopener" href="https://github.com/hoangchunghien/rag-receipts">repository</a>.</p>
+
+    </div>
+
+    
+    
+    
+
+    <footer class="post-footer">
+          <div class="post-tags">
+              <a href="/tags/LLM/" rel="tag"># LLM</a>
+              <a href="/tags/RAG/" rel="tag"># RAG</a>
+              <a href="/tags/Evaluation/" rel="tag"># Evaluation</a>
+          </div>
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/2026/11/09/how-hermes-agent-learns-between-conversations/" rel="prev" title="How Hermes Agent Learns Between Conversations">
+                  <i class="fa fa-chevron-left"></i> How Hermes Agent Learns Between Conversations
+                </a>
+            </div>
+            <div class="post-nav-item">
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+      
+
+<script>
+  window.addEventListener('tabs:register', () => {
+    let { activeClass } = CONFIG.comments;
+    if (CONFIG.comments.storage) {
+      activeClass = localStorage.getItem('comments_active') || activeClass;
+    }
+    if (activeClass) {
+      const activeTab = document.querySelector(`a[href="#comment-${activeClass}"]`);
+      if (activeTab) {
+        activeTab.click();
+      }
+    }
+  });
+  if (CONFIG.comments.storage) {
+    window.addEventListener('tabs:click', event => {
+      if (!event.target.matches('.tabs-comment .tab-content .tab-pane')) return;
+      const commentClass = event.target.classList[1];
+      localStorage.setItem('comments_active', commentClass);
+    });
+  }
+</script>
+
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      
+
+      
+
+<div class="copyright">
+  
+  &copy; 
+  <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-heart"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">Hien Hoang</span>
+</div>
+
+    </div>
+  </footer>
+
+  
+  <script src="//cdn.jsdelivr.net/npm/animejs@3.2.1/lib/anime.min.js"></script>
+<script src="/js/utils.js"></script><script src="/js/motion.js"></script><script src="/js/next-boot.js"></script>
+
+  
+
+
+
+
+  <script src="/js/local-search.js"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+
+
+
+
+
+
+
+  
+
+  
+
+  
+
+</body>
+</html>
